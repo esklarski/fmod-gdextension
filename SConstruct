@@ -135,12 +135,24 @@ elif env["platform"] == "web":
     html_core_lib = os.path.join(fmod_lib_dir, 'web/core/lib/w32/')
     html_core_inc = os.path.join(fmod_lib_dir, 'web/core/inc/')
 
-    libfmodstudio_path = os.path.join(html_lib, 'fmodstudio%s_wasm.a' % lfix)
+    # fmodstudio_wasm.a  — C/C++ wasm code
+    # fmodstudio_js.a    — compiled form of the JS glue (EM_ASM blocks,
+    #                      MixerFastpathFunction etc.) for static linking
+    libfmodstudio_path    = os.path.join(html_lib, 'fmodstudio%s_wasm.a' % lfix)
+    libfmodstudio_js_path = os.path.join(html_lib, 'fmodstudio%s_js.a' % lfix)
+
+    # The human-readable JS glue lives in the wasm/ sibling directory.
+    # We pass it via --js-library so Emscripten registers the JS-side symbols
+    # (FMOD_JS_MixerFastpathFunction etc.) in the linked module scope where
+    # getCFunc() can find them.
+    html_wasm_lib = os.path.join(fmod_lib_dir, 'web/studio/lib/wasm/')
+    fmodstudio_js_path = os.path.join(html_wasm_lib, 'fmodstudio%s.js' % lfix)
 
     env.Append(CPPPATH=[html_inc, html_core_inc])
     env.Append(LIBPATH=[html_lib])
-    # env.Append(LIBS=[libfmodstudio])  # ← REMOVE or comment this out
-    env.Append(LINKFLAGS=[libfmodstudio_path])
+    # _js.a already contains everything in _wasm.a plus the JS glue — do not link both
+    env.Append(LINKFLAGS=[libfmodstudio_js_path])
+    env.Append(LINKFLAGS=["--js-library", fmodstudio_js_path])
     env.Append(LINKFLAGS=["-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,setValue,getValue"])
 
 #Output is placed in the addons directory of the demo project directly
